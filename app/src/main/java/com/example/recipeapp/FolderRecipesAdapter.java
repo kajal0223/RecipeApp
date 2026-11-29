@@ -80,7 +80,6 @@ public class FolderRecipesAdapter extends RecyclerView.Adapter<FolderRecipesAdap
         void bind(Recipe recipe, OnFolderRecipeListener listener) {
             tvTitle.setText(recipe.getTitle());
 
-            List<String> ings = recipe.getIngredientNames();
             if (tvSubtitle != null) {
                 tvSubtitle.setVisibility(View.GONE);
             }

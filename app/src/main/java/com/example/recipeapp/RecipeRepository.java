@@ -13,10 +13,11 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
-//Repository managing recipes, folders, and kitchen pantry state across screens
+//Repository managing recipes, folders, kitchen pantry state, and shopping list items
 public class RecipeRepository {
     private static final String PREFS_NAME = "recipe_app_prefs";
     private static final String KEY_RECIPES = "recipes_json";
@@ -24,6 +25,7 @@ public class RecipeRepository {
     private static final String KEY_FAVORITE_IDS = "favorite_recipe_ids";
     private static final String KEY_KITCHEN_INGREDIENTS = "kitchen_ingredients";
     private static final String KEY_SELECTED_INGREDIENTS = "selected_kitchen_ingredients";
+    private static final String KEY_SHOPPING_ITEMS = "shopping_items";
 
     private static RecipeRepository instance;
 
@@ -31,12 +33,13 @@ public class RecipeRepository {
     private final List<Folder> folders = new ArrayList<>();
     private final List<String> kitchenIngredients = new ArrayList<>();
     private final Set<String> selectedKitchenIngredients = new LinkedHashSet<>();
+    private final List<String> shoppingItems = new ArrayList<>();
 
     private SharedPreferences prefs;
     private boolean initialized = false;
 
     private RecipeRepository() {
-        //Starts empty so users add their own recipes, folders, and kitchen ingredients
+        //Starts empty so users add their own recipes, folders, pantry items, and shopping items
     }
 
     public static synchronized RecipeRepository getInstance() {
@@ -84,6 +87,7 @@ public class RecipeRepository {
                 int servings = rObj.optInt("servings", 1);
                 int imageResId = rObj.optInt("imageResId", 0);
                 String imageUri = rObj.optString("imageUri", "");
+                String difficulty = rObj.optString("difficulty", Recipe.DEFAULT_DIFFICULTY);
                 boolean favorite = rObj.optBoolean("favorite", false);
                 String notes = rObj.optString("notes", "");
 
@@ -108,7 +112,8 @@ public class RecipeRepository {
 
                 recipes.add(new Recipe(
                         id, title, category, prepTimeMinutes, servings,
-                        imageResId, imageUri, favorite, ingredientNames, instructions, notes
+                        imageResId, imageUri, difficulty, favorite,
+                        ingredientNames, instructions, notes
                 ));
             }
         } catch (JSONException e) {
@@ -170,6 +175,21 @@ public class RecipeRepository {
             }
         }
 
+        //Restore dedicated shopping list items independently from pantry ingredients
+        shoppingItems.clear();
+        String shoppingJson = prefs.getString(KEY_SHOPPING_ITEMS, "[]");
+        try {
+            JSONArray shoppingArray = new JSONArray(shoppingJson);
+            for (int i = 0; i < shoppingArray.length(); i++) {
+                String item = shoppingArray.optString(i, "").trim();
+                if (!item.isEmpty() && !containsIgnoreCase(shoppingItems, item)) {
+                    shoppingItems.add(item);
+                }
+            }
+        } catch (JSONException e) {
+            e.printStackTrace();
+        }
+
         //Apply saved favorite flags to loaded recipes
         applySavedFavoritesToRecipes();
     }
@@ -205,6 +225,7 @@ public class RecipeRepository {
                 rObj.put("servings", recipe.getServings());
                 rObj.put("imageResId", recipe.getImageResId());
                 rObj.put("imageUri", recipe.getImageUri());
+                rObj.put("difficulty", recipe.getDifficulty());
                 rObj.put("favorite", recipe.isFavorite());
                 rObj.put("notes", recipe.getNotes());
 
@@ -244,6 +265,11 @@ public class RecipeRepository {
             }
         }
 
+        JSONArray shoppingArray = new JSONArray();
+        for (String item : shoppingItems) {
+            shoppingArray.put(item);
+        }
+
         Set<String> favoriteIds = collectFavoriteRecipeIds();
 
         prefs.edit()
@@ -252,6 +278,7 @@ public class RecipeRepository {
                 .putStringSet(KEY_FAVORITE_IDS, favoriteIds)
                 .putStringSet(KEY_KITCHEN_INGREDIENTS, new HashSet<>(kitchenIngredients))
                 .putStringSet(KEY_SELECTED_INGREDIENTS, new LinkedHashSet<>(selectedKitchenIngredients))
+                .putString(KEY_SHOPPING_ITEMS, shoppingArray.toString())
                 .apply();
     }
 
@@ -408,6 +435,58 @@ public class RecipeRepository {
             saveToPrefs();
         }
         return removed;
+    }
+
+    //Manages shopping list items independently from kitchen pantry ingredients
+    public List<String> getShoppingItems() {
+        return new ArrayList<>(shoppingItems);
+    }
+
+    public int getShoppingItemCount() {
+        return shoppingItems.size();
+    }
+
+    public boolean addShoppingItem(String rawItem) {
+        if (rawItem == null) {
+            return false;
+        }
+        String trimmed = rawItem.trim();
+        if (trimmed.isEmpty() || containsIgnoreCase(shoppingItems, trimmed)) {
+            return false;
+        }
+        shoppingItems.add(trimmed);
+        saveToPrefs();
+        return true;
+    }
+
+    public boolean removeShoppingItem(String item) {
+        if (item == null) {
+            return false;
+        }
+        for (int i = 0; i < shoppingItems.size(); i++) {
+            if (shoppingItems.get(i).equalsIgnoreCase(item.trim())) {
+                shoppingItems.remove(i);
+                saveToPrefs();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void clearShoppingItems() {
+        if (!shoppingItems.isEmpty()) {
+            shoppingItems.clear();
+            saveToPrefs();
+        }
+    }
+
+    private static boolean containsIgnoreCase(List<String> list, String target) {
+        for (String entry : list) {
+            if (entry.equalsIgnoreCase(target)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     //Manages saved recipe folders and folder contents

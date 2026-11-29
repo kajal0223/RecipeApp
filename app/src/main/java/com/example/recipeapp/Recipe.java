@@ -8,6 +8,8 @@ import java.util.Set;
 
 //Represents recipe with metadata, ingredients, instructions, and matching helpers
 public class Recipe {
+    public static final String DEFAULT_DIFFICULTY = "Easy";
+
     private final String id;
     private final String title;
     private final String category;
@@ -18,20 +20,30 @@ public class Recipe {
     private final List<String> ingredientNames;
     private final List<String> instructions;
     private final String notes;
-    private String imageUri; // Optional persisted URI string from gallery picker
+    private String imageUri;
+    private String difficulty;
 
-    //Initializes recipe fields and normalizes ingredient names and optional lists
+    //Initializes recipe fields with default difficulty and normalizes lists
     public Recipe(String id, String title, String category, int prepTimeMinutes,
                   int servings, int imageResId, boolean favorite,
                   List<String> ingredientNames, List<String> instructions, String notes) {
-        this(id, title, category, prepTimeMinutes, servings, imageResId, "",
+        this(id, title, category, prepTimeMinutes, servings, imageResId, "", DEFAULT_DIFFICULTY,
                 favorite, ingredientNames, instructions, notes);
     }
 
-    //Overloaded constructor supporting a persisted recipe image URI string
+    //Overloaded constructor supporting persisted recipe image URI string and default difficulty
     public Recipe(String id, String title, String category, int prepTimeMinutes,
                   int servings, int imageResId, String imageUri, boolean favorite,
                   List<String> ingredientNames, List<String> instructions, String notes) {
+        this(id, title, category, prepTimeMinutes, servings, imageResId, imageUri, DEFAULT_DIFFICULTY,
+                favorite, ingredientNames, instructions, notes);
+    }
+
+    //Full constructor supporting image URI and editable difficulty
+    public Recipe(String id, String title, String category, int prepTimeMinutes,
+                  int servings, int imageResId, String imageUri, String difficulty,
+                  boolean favorite, List<String> ingredientNames, List<String> instructions,
+                  String notes) {
         this.id = id;
         this.title = title;
         this.category = category;
@@ -39,10 +51,18 @@ public class Recipe {
         this.servings = servings;
         this.imageResId = imageResId;
         this.imageUri = imageUri != null ? imageUri : "";
+        this.difficulty = normalizeDifficulty(difficulty);
         this.favorite = favorite;
         this.ingredientNames = normalizeList(ingredientNames);
         this.instructions = instructions != null ? instructions : new ArrayList<>();
         this.notes = notes != null ? notes : "";
+    }
+
+    private static String normalizeDifficulty(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return DEFAULT_DIFFICULTY;
+        }
+        return raw.trim();
     }
 
     //Normalizes individual ingredient strings and checks for duplicate ingredient lists
@@ -125,6 +145,8 @@ public class Recipe {
     public int getImageResId() { return imageResId; }
     public String getImageUri() { return imageUri != null ? imageUri : ""; }
     public void setImageUri(String imageUri) { this.imageUri = imageUri != null ? imageUri : ""; }
+    public String getDifficulty() { return difficulty != null ? difficulty : DEFAULT_DIFFICULTY; }
+    public void setDifficulty(String difficulty) { this.difficulty = normalizeDifficulty(difficulty); }
     public boolean isFavorite() { return favorite; }
     public void setFavorite(boolean favorite) { this.favorite = favorite; }
     public List<String> getIngredientNames() { return ingredientNames; }
