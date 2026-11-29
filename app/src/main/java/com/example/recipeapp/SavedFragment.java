@@ -78,7 +78,11 @@ public class SavedFragment extends Fragment {
         folderRecipesAdapter = new FolderRecipesAdapter(new FolderRecipesAdapter.OnFolderRecipeListener() {
             @Override
             public void onRecipeClick(Recipe recipe) {
-                Toast.makeText(requireContext(), recipe.getTitle(), Toast.LENGTH_SHORT).show();
+                requireActivity().getSupportFragmentManager()
+                        .beginTransaction()
+                        .replace(R.id.fragment_container, RecipeDetailFragment.newInstance(recipe.getId()))
+                        .addToBackStack(null)
+                        .commit();
             }
 
             @Override

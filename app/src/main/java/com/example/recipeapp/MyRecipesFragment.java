@@ -95,6 +95,18 @@ public class MyRecipesFragment extends Fragment {
         rvRecipes.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new MyRecipesAdapter(new MyRecipesAdapter.OnRecipeActionListener() {
             @Override
+            public void onRecipeClick(Recipe recipe) {
+                if (recipe == null || !isAdded()) {
+                    return;
+                }
+                requireActivity().getSupportFragmentManager()
+                        .beginTransaction()
+                        .replace(R.id.fragment_container, RecipeDetailFragment.newInstance(recipe.getId()))
+                        .addToBackStack(null)
+                        .commit();
+            }
+
+            @Override
             public void onEditRecipe(Recipe recipe) {
                 AddRecipeDialog.show(
                         requireContext(),

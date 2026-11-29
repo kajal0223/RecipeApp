@@ -16,6 +16,7 @@ import java.util.List;
 public class MyRecipesAdapter extends RecyclerView.Adapter<MyRecipesAdapter.RecipeViewHolder> {
 
     public interface OnRecipeActionListener {
+        void onRecipeClick(Recipe recipe);
         void onEditRecipe(Recipe recipe);
         void onDeleteRecipe(Recipe recipe);
     }
@@ -64,6 +65,13 @@ public class MyRecipesAdapter extends RecyclerView.Adapter<MyRecipesAdapter.Reci
         } else {
             holder.tvIngredients.setText("Ingredients: " + joinComma(ingredients));
         }
+
+        //Open recipe details when tapping the row outside action buttons
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onRecipeClick(recipe);
+            }
+        });
 
         //Wire row action buttons
         holder.btnEdit.setOnClickListener(v -> {

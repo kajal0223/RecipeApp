@@ -88,7 +88,7 @@ public class ProfileFragment extends Fragment {
         }
         int recipeCount = repository.getAllRecipes().size();
         int folderCount = repository.getFolders().size();
-        int shoppingCount = repository.getKitchenIngredients().size();
+        int shoppingCount = repository.getShoppingItemCount();
 
         if (tvStatRecipesCount != null) {
             tvStatRecipesCount.setText(String.valueOf(recipeCount));

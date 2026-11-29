@@ -64,7 +64,11 @@ public class SearchFragment extends Fragment {
         adapter = new SearchRecipeAdapter(repository, new SearchRecipeAdapter.OnRecipeActionListener() {
             @Override
             public void onRecipeClick(Recipe recipe) {
-                Toast.makeText(requireContext(), recipe.getTitle(), Toast.LENGTH_SHORT).show();
+                requireActivity().getSupportFragmentManager()
+                        .beginTransaction()
+                        .replace(R.id.fragment_container, RecipeDetailFragment.newInstance(recipe.getId()))
+                        .addToBackStack(null)
+                        .commit();
             }
 
             @Override

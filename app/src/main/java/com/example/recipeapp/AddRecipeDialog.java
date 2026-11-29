@@ -37,6 +37,10 @@ public class AddRecipeDialog {
             "Breakfast", "Lunch", "Dinner", "Dessert"
     };
 
+    private static final String[] DIFFICULTIES = {
+            "Easy", "Medium", "Hard"
+    };
+
     private static OnImagePickedCallback activeImageCallback;
 
     //Called by hosting Fragment/Activity when image picker finishes
@@ -71,6 +75,7 @@ public class AddRecipeDialog {
         Button btnPickImage = dialogView.findViewById(R.id.btn_pick_recipe_image);
         EditText etTitle = dialogView.findViewById(R.id.et_recipe_title);
         Spinner spCategory = dialogView.findViewById(R.id.sp_recipe_category);
+        Spinner spDifficulty = dialogView.findViewById(R.id.sp_recipe_difficulty);
         EditText etPrepTime = dialogView.findViewById(R.id.et_recipe_prep_time);
         EditText etServings = dialogView.findViewById(R.id.et_recipe_servings);
         EditText etIngredients = dialogView.findViewById(R.id.et_recipe_ingredients);
@@ -83,6 +88,13 @@ public class AddRecipeDialog {
                 CATEGORIES
         );
         spCategory.setAdapter(categoryAdapter);
+
+        ArrayAdapter<String> difficultyAdapter = new ArrayAdapter<>(
+                context,
+                android.R.layout.simple_spinner_dropdown_item,
+                DIFFICULTIES
+        );
+        spDifficulty.setAdapter(difficultyAdapter);
 
         //Configure image preview and picker callback
         final String[] selectedImageUri = {""};
@@ -126,6 +138,13 @@ public class AddRecipeDialog {
                     break;
                 }
             }
+
+            for (int i = 0; i < DIFFICULTIES.length; i++) {
+                if (DIFFICULTIES[i].equalsIgnoreCase(existingRecipe.getDifficulty())) {
+                    spDifficulty.setSelection(i);
+                    break;
+                }
+            }
         }
 
         AlertDialog dialog = new AlertDialog.Builder(context)
@@ -143,6 +162,9 @@ public class AddRecipeDialog {
             String category = spCategory.getSelectedItem() != null
                     ? spCategory.getSelectedItem().toString()
                     : "Dinner";
+            String difficulty = spDifficulty.getSelectedItem() != null
+                    ? spDifficulty.getSelectedItem().toString()
+                    : Recipe.DEFAULT_DIFFICULTY;
             String prepRaw = etPrepTime.getText().toString().trim();
             String servingsRaw = etServings.getText().toString().trim();
             String ingredientsRaw = etIngredients.getText().toString().trim();
@@ -202,6 +224,7 @@ public class AddRecipeDialog {
                     servings,
                     imageResId,
                     selectedImageUri[0],
+                    difficulty,
                     favorite,
                     ingredientNames,
                     instructions,
