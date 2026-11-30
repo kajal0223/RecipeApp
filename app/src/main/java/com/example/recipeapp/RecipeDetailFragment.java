@@ -44,6 +44,8 @@ public class RecipeDetailFragment extends Fragment {
     private TextView tvInstructions;
     private LinearLayout layoutNotesSection;
     private TextView tvNotes;
+    private TextView tvPantryStatus;
+    private MaterialButton btnAddMissing;
 
     //Image picker launcher that delivers copied internal storage URI back to AddRecipeDialog
     private final ActivityResultLauncher<String> pickRecipeImageLauncher =
@@ -98,6 +100,9 @@ public class RecipeDetailFragment extends Fragment {
         tvNotes = view.findViewById(R.id.tv_detail_notes);
         MaterialButton btnPrepCalculator = view.findViewById(R.id.btn_detail_prep_calculator);
         MaterialButton btnEditRecipe = view.findViewById(R.id.btn_detail_edit_recipe);
+        tvPantryStatus = view.findViewById(R.id.tv_detail_pantry_status);
+        btnAddMissing = view.findViewById(R.id.btn_detail_add_missing);
+        btnAddMissing.setOnClickListener(v -> addMissingToShoppingList());
 
         btnBack.setOnClickListener(v -> getParentFragmentManager().popBackStack());
 
@@ -109,9 +114,13 @@ public class RecipeDetailFragment extends Fragment {
             }
         });
 
-        //Placeholder action for Prep Calculator feature
+        //Prep Calculator feature
         btnPrepCalculator.setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Prep Calculator coming soon", Toast.LENGTH_SHORT).show()
+                getParentFragmentManager()
+                        .beginTransaction()
+                        .replace(R.id.fragment_container, PrepCalculatorFragment.newInstance(recipeId))
+                        .addToBackStack(null)
+                        .commit()
         );
 
         //Open AddRecipeDialog in edit mode and refresh detail screen on save
@@ -192,11 +201,11 @@ public class RecipeDetailFragment extends Fragment {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < ingredients.size(); i++) {
                 if (i > 0) sb.append("\n");
-                sb.append("- ").append(ingredients.get(i));
+                sb.append("- ").append(recipe.formatIngredientLine(ingredients.get(i)));
             }
             tvIngredients.setText(sb.toString());
         }
-
+        bindPantryStatus(recipe);
         //Format numbered instructions list
         List<String> instructions = recipe.getInstructions();
         if (instructions == null || instructions.isEmpty()) {
@@ -247,5 +256,36 @@ public class RecipeDetailFragment extends Fragment {
         } catch (Exception e) {
             return null;
         }
+    }
+    private void bindPantryStatus(Recipe recipe) {
+        int total = recipe.getIngredientNames().size();
+        int missing = repository.getMissingIngredients(recipe).size();
+        int have = total - missing;
+
+        if (missing == 0) {
+            tvPantryStatus.setText("You have all " + total + " ingredients in your pantry.");
+            btnAddMissing.setVisibility(View.GONE);
+        } else {
+            tvPantryStatus.setText("You have " + have + " of " + total + " ingredients in your pantry.");
+            btnAddMissing.setText("Add " + missing + " Missing to Shopping List");
+            btnAddMissing.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void addMissingToShoppingList() {
+        Recipe recipe = findRecipeById(recipeId);
+        if (recipe == null) {
+            return;
+        }
+        int added = 0;
+        for (String name : repository.getMissingIngredients(recipe)) {
+            if (repository.addShoppingItem(recipe.formatIngredientLine(name))) {
+                added++;
+            }
+        }
+        String message = added == 0
+                ? "Already on your Shopping List"
+                : "Added " + added + (added == 1 ? " item" : " items") + " to Shopping List";
+        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
     }
 }

@@ -8,17 +8,20 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
-//Reusable dialog that creates or edits a Recipe and saves it to RecipeRepository
 public class AddRecipeDialog {
 
     public interface OnRecipeSavedListener {
@@ -33,17 +36,11 @@ public class AddRecipeDialog {
         void onImagePicked(String imageUriString);
     }
 
-    private static final String[] CATEGORIES = {
-            "Breakfast", "Lunch", "Dinner", "Dessert"
-    };
-
-    private static final String[] DIFFICULTIES = {
-            "Easy", "Medium", "Hard"
-    };
+    private static final String[] CATEGORIES = {"Breakfast", "Lunch", "Dinner", "Dessert"};
+    private static final String[] DIFFICULTIES = {"Easy", "Medium", "Hard"};
 
     private static OnImagePickedCallback activeImageCallback;
 
-    //Called by hosting Fragment/Activity when image picker finishes
     public static void deliverPickedImage(String imageUriString) {
         if (activeImageCallback != null) {
             activeImageCallback.onImagePicked(imageUriString);
@@ -59,7 +56,6 @@ public class AddRecipeDialog {
         show(context, repository, existingRecipe, null, listener);
     }
 
-    //Builds and displays the Add/Edit Recipe dialog with validation and persistence
     public static void show(Context context, RecipeRepository repository,
                             @Nullable Recipe existingRecipe,
                             @Nullable ImagePickerHost imagePickerHost,
@@ -78,25 +74,17 @@ public class AddRecipeDialog {
         Spinner spDifficulty = dialogView.findViewById(R.id.sp_recipe_difficulty);
         EditText etPrepTime = dialogView.findViewById(R.id.et_recipe_prep_time);
         EditText etServings = dialogView.findViewById(R.id.et_recipe_servings);
-        EditText etIngredients = dialogView.findViewById(R.id.et_recipe_ingredients);
+        LinearLayout layoutIngredientRows = dialogView.findViewById(R.id.layout_ingredient_rows);
+        Button btnAddIngredientRow = dialogView.findViewById(R.id.btn_add_ingredient_row);
         EditText etInstructions = dialogView.findViewById(R.id.et_recipe_instructions);
         EditText etNotes = dialogView.findViewById(R.id.et_recipe_notes);
+        String[] units = UserSettings.getUnits(context);
 
-        ArrayAdapter<String> categoryAdapter = new ArrayAdapter<>(
-                context,
-                android.R.layout.simple_spinner_dropdown_item,
-                CATEGORIES
-        );
-        spCategory.setAdapter(categoryAdapter);
+        spCategory.setAdapter(new ArrayAdapter<>(context,
+                android.R.layout.simple_spinner_dropdown_item, CATEGORIES));
+        spDifficulty.setAdapter(new ArrayAdapter<>(context,
+                android.R.layout.simple_spinner_dropdown_item, DIFFICULTIES));
 
-        ArrayAdapter<String> difficultyAdapter = new ArrayAdapter<>(
-                context,
-                android.R.layout.simple_spinner_dropdown_item,
-                DIFFICULTIES
-        );
-        spDifficulty.setAdapter(difficultyAdapter);
-
-        //Configure image preview and picker callback
         final String[] selectedImageUri = {""};
         if (isEditing && existingRecipe.getImageUri() != null && !existingRecipe.getImageUri().isEmpty()) {
             selectedImageUri[0] = existingRecipe.getImageUri();
@@ -128,9 +116,13 @@ public class AddRecipeDialog {
             etTitle.setText(existingRecipe.getTitle());
             etPrepTime.setText(String.valueOf(existingRecipe.getPrepTimeMinutes()));
             etServings.setText(String.valueOf(existingRecipe.getServings()));
-            etIngredients.setText(joinLines(existingRecipe.getIngredientNames()));
             etInstructions.setText(joinLines(existingRecipe.getInstructions()));
             etNotes.setText(existingRecipe.getNotes());
+
+            for (String name : existingRecipe.getIngredientNames()) {
+                addIngredientRow(context, layoutIngredientRows, units, name,
+                        existingRecipe.getAmountFor(name));
+            }
 
             for (int i = 0; i < CATEGORIES.length; i++) {
                 if (CATEGORIES[i].equalsIgnoreCase(existingRecipe.getCategory())) {
@@ -147,16 +139,22 @@ public class AddRecipeDialog {
             }
         }
 
+        if (layoutIngredientRows.getChildCount() == 0) {
+            addIngredientRow(context, layoutIngredientRows, units, "", "");
+        }
+
+        btnAddIngredientRow.setOnClickListener(v ->
+                addIngredientRow(context, layoutIngredientRows, units, "", ""));
+
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(isEditing ? "Edit Recipe" : "Add Recipe")
                 .setView(dialogView)
-                .setPositiveButton("Save", null) // Overridden below so invalid input keeps dialog open
+                .setPositiveButton("Save", null)
                 .setNegativeButton("Cancel", null)
                 .create();
 
         dialog.setOnDismissListener(d -> activeImageCallback = null);
 
-        //Validate inputs and save recipe on positive click
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String title = etTitle.getText().toString().trim();
             String category = spCategory.getSelectedItem() != null
@@ -167,7 +165,6 @@ public class AddRecipeDialog {
                     : Recipe.DEFAULT_DIFFICULTY;
             String prepRaw = etPrepTime.getText().toString().trim();
             String servingsRaw = etServings.getText().toString().trim();
-            String ingredientsRaw = etIngredients.getText().toString().trim();
             String instructionsRaw = etInstructions.getText().toString().trim();
             String notes = etNotes.getText().toString().trim();
 
@@ -200,9 +197,31 @@ public class AddRecipeDialog {
                 return;
             }
 
-            List<String> ingredientNames = parseIngredients(ingredientsRaw);
+            List<String> ingredientNames = new ArrayList<>();
+            Map<String, String> ingredientAmounts = new LinkedHashMap<>();
+            for (int i = 0; i < layoutIngredientRows.getChildCount(); i++) {
+                View row = layoutIngredientRows.getChildAt(i);
+                EditText etQty = row.findViewById(R.id.et_ingredient_qty);
+                Spinner spUnit = row.findViewById(R.id.sp_ingredient_unit);
+                EditText etName = row.findViewById(R.id.et_ingredient_name);
+
+                String name = Recipe.normalizeIngredient(etName.getText().toString());
+                if (name.isEmpty() || ingredientNames.contains(name)) {
+                    continue;
+                }
+                ingredientNames.add(name);
+
+                String qty = etQty.getText().toString().trim();
+                if (!qty.isEmpty()) {
+                    String unit = spUnit.getSelectedItem() != null
+                            ? spUnit.getSelectedItem().toString()
+                            : "";
+                    ingredientAmounts.put(name, (qty + " " + unit).trim());
+                }
+            }
+
             if (ingredientNames.isEmpty()) {
-                etIngredients.setError("Enter at least one ingredient");
+                Toast.makeText(context, "Add at least one ingredient", Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -227,6 +246,7 @@ public class AddRecipeDialog {
                     difficulty,
                     favorite,
                     ingredientNames,
+                    ingredientAmounts,
                     instructions,
                     notes
             );
@@ -253,7 +273,43 @@ public class AddRecipeDialog {
         dialog.show();
     }
 
-    //Text and image formatting helpers
+    private static void addIngredientRow(Context context, LinearLayout container, String[] units,
+                                         String name, String amount) {
+        View row = LayoutInflater.from(context).inflate(R.layout.item_ingredient_row, container, false);
+        EditText etQty = row.findViewById(R.id.et_ingredient_qty);
+        Spinner spUnit = row.findViewById(R.id.sp_ingredient_unit);
+        EditText etName = row.findViewById(R.id.et_ingredient_name);
+        ImageButton btnRemove = row.findViewById(R.id.btn_remove_ingredient);
+
+        spUnit.setAdapter(new ArrayAdapter<>(context,
+                android.R.layout.simple_spinner_dropdown_item, units));
+        etName.setText(name);
+
+        if (amount != null && !amount.trim().isEmpty()) {
+            String[] parts = amount.trim().split("\\s+", 2);
+            etQty.setText(parts[0]);
+            if (parts.length > 1) {
+                for (int i = 0; i < units.length; i++) {
+                    if (units[i].equalsIgnoreCase(parts[1])) {
+                        spUnit.setSelection(i);
+                        break;
+                    }
+                }
+            }
+        }
+
+        btnRemove.setOnClickListener(v -> {
+            if (container.getChildCount() > 1) {
+                container.removeView(row);
+            } else {
+                etQty.setText("");
+                etName.setText("");
+            }
+        });
+
+        container.addView(row);
+    }
+
     private static void bindImagePreview(ImageView imageView, String uriString, int fallbackResId) {
         if (imageView == null) {
             return;
@@ -280,18 +336,6 @@ public class AddRecipeDialog {
             sb.append(items.get(i));
         }
         return sb.toString();
-    }
-
-    private static List<String> parseIngredients(String raw) {
-        List<String> items = new ArrayList<>();
-        String[] parts = raw.split("[,\\n]");
-        for (String part : parts) {
-            String normalized = Recipe.normalizeIngredient(part);
-            if (!normalized.isEmpty() && !items.contains(normalized)) {
-                items.add(normalized);
-            }
-        }
-        return items;
     }
 
     private static List<String> parseLines(String raw) {

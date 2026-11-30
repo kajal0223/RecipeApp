@@ -12,13 +12,13 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.List;
 
-//RecyclerView adapter displaying user recipes with Edit and Delete actions
 public class MyRecipesAdapter extends RecyclerView.Adapter<MyRecipesAdapter.RecipeViewHolder> {
 
     public interface OnRecipeActionListener {
         void onRecipeClick(Recipe recipe);
         void onEditRecipe(Recipe recipe);
         void onDeleteRecipe(Recipe recipe);
+        void onFavoriteRecipe(Recipe recipe);
     }
 
     private final List<Recipe> items = new ArrayList<>();
@@ -28,7 +28,6 @@ public class MyRecipesAdapter extends RecyclerView.Adapter<MyRecipesAdapter.Reci
         this.listener = listener;
     }
 
-    //Replaces current adapter data and refreshes list
     public void submitList(List<Recipe> recipes) {
         items.clear();
         if (recipes != null) {
@@ -37,7 +36,6 @@ public class MyRecipesAdapter extends RecyclerView.Adapter<MyRecipesAdapter.Reci
         notifyDataSetChanged();
     }
 
-    //Adapter lifecycle methods
     @NonNull
     @Override
     public RecipeViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -51,14 +49,12 @@ public class MyRecipesAdapter extends RecyclerView.Adapter<MyRecipesAdapter.Reci
         Recipe recipe = items.get(position);
         holder.tvTitle.setText(recipe.getTitle());
 
-        //Format category, prep time, and servings summary
         String servingWord = recipe.getServings() == 1 ? "serving" : "servings";
         String meta = recipe.getCategory()
                 + " \u00B7 " + recipe.getPrepTimeMinutes() + " min"
                 + " \u00B7 " + recipe.getServings() + " " + servingWord;
         holder.tvMeta.setText(meta);
 
-        //Display comma-separated ingredient summary
         List<String> ingredients = recipe.getIngredientNames();
         if (ingredients == null || ingredients.isEmpty()) {
             holder.tvIngredients.setText("Ingredients: none listed");
@@ -66,14 +62,26 @@ public class MyRecipesAdapter extends RecyclerView.Adapter<MyRecipesAdapter.Reci
             holder.tvIngredients.setText("Ingredients: " + joinComma(ingredients));
         }
 
-        //Open recipe details when tapping the row outside action buttons
+        if (recipe.isFavorite()) {
+            holder.btnFavorite.setImageResource(R.drawable.ic_heart_filled);
+            holder.btnFavorite.setColorFilter(holder.itemView.getContext().getColor(R.color.orange_dark));
+        } else {
+            holder.btnFavorite.setImageResource(R.drawable.ic_heart_outline);
+            holder.btnFavorite.setColorFilter(holder.itemView.getContext().getColor(R.color.text_light));
+        }
+
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
                 listener.onRecipeClick(recipe);
             }
         });
 
-        //Wire row action buttons
+        holder.btnFavorite.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onFavoriteRecipe(recipe);
+            }
+        });
+
         holder.btnEdit.setOnClickListener(v -> {
             if (listener != null) {
                 listener.onEditRecipe(recipe);
@@ -92,7 +100,6 @@ public class MyRecipesAdapter extends RecyclerView.Adapter<MyRecipesAdapter.Reci
         return items.size();
     }
 
-    //Joins list entries with comma separators
     private static String joinComma(List<String> items) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < items.size(); i++) {
@@ -104,11 +111,11 @@ public class MyRecipesAdapter extends RecyclerView.Adapter<MyRecipesAdapter.Reci
         return sb.toString();
     }
 
-    //ViewHolder caching recipe row views
     static class RecipeViewHolder extends RecyclerView.ViewHolder {
         final TextView tvTitle;
         final TextView tvMeta;
         final TextView tvIngredients;
+        final ImageButton btnFavorite;
         final ImageButton btnEdit;
         final ImageButton btnDelete;
 
@@ -117,6 +124,7 @@ public class MyRecipesAdapter extends RecyclerView.Adapter<MyRecipesAdapter.Reci
             tvTitle = itemView.findViewById(R.id.tv_item_recipe_title);
             tvMeta = itemView.findViewById(R.id.tv_item_recipe_meta);
             tvIngredients = itemView.findViewById(R.id.tv_item_recipe_ingredients);
+            btnFavorite = itemView.findViewById(R.id.btn_favorite_recipe);
             btnEdit = itemView.findViewById(R.id.btn_edit_recipe);
             btnDelete = itemView.findViewById(R.id.btn_delete_recipe);
         }

@@ -66,6 +66,9 @@ public class MyRecipesFragment extends Fragment {
         repository = RecipeRepository.getInstance();
         repository.init(requireContext());
 
+        TextView tvBadge = view.findViewById(R.id.tv_profile_badge);
+        tvBadge.setText(UserSettings.getInitials(requireContext()));
+
         tvCount = view.findViewById(R.id.tv_my_recipes_count);
         tvEmpty = view.findViewById(R.id.tv_empty_my_recipes);
 
@@ -117,6 +120,11 @@ public class MyRecipesFragment extends Fragment {
                 );
             }
 
+            @Override
+            public void onFavoriteRecipe(Recipe recipe) {
+                repository.toggleFavorite(recipe);
+                refreshList();
+            }
             @Override
             public void onDeleteRecipe(Recipe recipe) {
                 confirmDelete(recipe);

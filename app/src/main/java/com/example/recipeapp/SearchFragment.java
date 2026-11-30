@@ -52,6 +52,9 @@ public class SearchFragment extends Fragment {
         repository = RecipeRepository.getInstance();
         repository.init(requireContext());
 
+        TextView tvBadge = view.findViewById(R.id.tv_profile_badge);
+        tvBadge.setText(UserSettings.getInitials(requireContext()));
+
         etSearchBar = view.findViewById(R.id.et_search_bar);
         cgPantryIngredients = view.findViewById(R.id.cg_pantry_ingredients);
         chipAddIngredient = view.findViewById(R.id.chip_add_ingredient);

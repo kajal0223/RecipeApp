@@ -19,7 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
-
+import java.util.ArrayList;
 import java.util.List;
 
 //Fragment displaying 2-column folder cards, folder recipe lists, and folder CRUD actions
@@ -36,7 +36,7 @@ public class SavedFragment extends Fragment {
     private TextView tvFolderEmpty;
     private RecyclerView rvFolderRecipes;
     private FolderRecipesAdapter folderRecipesAdapter;
-
+    private MaterialButton btnAddRecipesToFolder;
     @Nullable
     private String selectedFolderId = null;
 
@@ -56,6 +56,9 @@ public class SavedFragment extends Fragment {
         repository = RecipeRepository.getInstance();
         repository.init(requireContext());
 
+        TextView tvBadge = view.findViewById(R.id.tv_profile_badge);
+        tvBadge.setText(UserSettings.getInitials(requireContext()));
+
         layoutFoldersView = view.findViewById(R.id.layout_folders_view);
         gridFolders = view.findViewById(R.id.grid_folders);
         tvFolderHint = view.findViewById(R.id.tv_folder_hint);
@@ -66,6 +69,9 @@ public class SavedFragment extends Fragment {
         tvSelectedFolderTitle = view.findViewById(R.id.tv_selected_folder_title);
         tvFolderEmpty = view.findViewById(R.id.tv_folder_empty);
         rvFolderRecipes = view.findViewById(R.id.rv_folder_recipes);
+
+        btnAddRecipesToFolder = view.findViewById(R.id.btn_add_recipes_to_folder);
+        btnAddRecipesToFolder.setOnClickListener(v -> showAddRecipesDialog());
 
         btnAddFolder.setOnClickListener(v -> showCreateFolderDialog());
 
@@ -165,6 +171,9 @@ public class SavedFragment extends Fragment {
         if (tvSelectedFolderTitle != null) {
             tvSelectedFolderTitle.setText(activeFolder.getName() + " (" + count + " " + unit + ")");
         }
+
+        btnAddRecipesToFolder.setVisibility(
+                RecipeRepository.isFavoritesFolder(activeFolder) ? View.GONE : View.VISIBLE);
 
         folderRecipesAdapter.submitList(folderRecipes);
         if (tvFolderEmpty != null) {
@@ -358,5 +367,44 @@ public class SavedFragment extends Fragment {
     //Converts dp values to pixels for grid spacing
     private int dpToPx(int dp) {
         return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
+    private void showAddRecipesDialog() {
+        Folder folder = findSelectedFolder();
+        if (folder == null) {
+            return;
+        }
+
+        List<Recipe> allRecipes = new ArrayList<>(repository.getAllRecipes());
+        if (allRecipes.isEmpty()) {
+            Toast.makeText(requireContext(),
+                    "No recipes yet. Add one in Profile > My Recipes.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String[] titles = new String[allRecipes.size()];
+        boolean[] checked = new boolean[allRecipes.size()];
+        for (int i = 0; i < allRecipes.size(); i++) {
+            titles[i] = allRecipes.get(i).getTitle();
+            checked[i] = folder.getRecipeIds().contains(allRecipes.get(i).getId());
+        }
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Add to \"" + folder.getName() + "\"")
+                .setMultiChoiceItems(titles, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    for (int i = 0; i < allRecipes.size(); i++) {
+                        String recipeId = allRecipes.get(i).getId();
+                        if (checked[i]) {
+                            repository.addRecipeToFolder(folder, recipeId);
+                        } else {
+                            repository.removeRecipeFromFolder(folder, recipeId);
+                        }
+                    }
+                    refreshAll();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 }

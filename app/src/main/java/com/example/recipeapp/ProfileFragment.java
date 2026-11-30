@@ -5,13 +5,13 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
-//Fragment displaying profile summary stats and navigation to My Recipes and utility rows
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+
 public class ProfileFragment extends Fragment {
 
     private RecipeRepository repository;
@@ -19,8 +19,10 @@ public class ProfileFragment extends Fragment {
     private TextView tvStatShoppingCount;
     private TextView tvStatFoldersCount;
     private TextView tvProfileSubtitle;
+    private TextView tvProfileName;
+    private TextView tvAvatarLarge;
+    private TextView tvProfileBadge;
 
-    //Fragment lifecycle and view setup
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -39,80 +41,78 @@ public class ProfileFragment extends Fragment {
         tvStatShoppingCount = view.findViewById(R.id.tv_stat_shopping_count);
         tvStatFoldersCount = view.findViewById(R.id.tv_stat_folders_count);
         tvProfileSubtitle = view.findViewById(R.id.tv_profile_subtitle);
+        tvProfileName = view.findViewById(R.id.tv_profile_name);
+        tvAvatarLarge = view.findViewById(R.id.tv_avatar_large);
+        tvProfileBadge = view.findViewById(R.id.tv_profile_badge);
 
-        //Wire navigation to My Recipes and placeholder utility rows
-        View rowMyRecipes = view.findViewById(R.id.row_my_recipes);
-        if (rowMyRecipes != null) {
-            rowMyRecipes.setOnClickListener(v -> openMyRecipes());
-        }
+        setClick(view, R.id.row_my_recipes, v -> open(new MyRecipesFragment()));
+        setClick(view, R.id.stat_recipes, v -> open(new MyRecipesFragment()));
+        setClick(view, R.id.row_shopping_list, v -> open(new ShoppingListFragment()));
+        setClick(view, R.id.stat_shopping, v -> open(new ShoppingListFragment()));
+        setClick(view, R.id.row_prep_calculator, v -> open(PrepCalculatorFragment.newInstance(null)));
+        setClick(view, R.id.row_settings, v -> open(new SettingsFragment()));
+        setClick(view, R.id.stat_folders, v -> openSavedTab());
 
-        View statRecipes = view.findViewById(R.id.stat_recipes);
-        if (statRecipes != null) {
-            statRecipes.setOnClickListener(v -> openMyRecipes());
-        }
-
-        View rowShoppingList = view.findViewById(R.id.row_shopping_list);
-        if (rowShoppingList != null) {
-            rowShoppingList.setOnClickListener(v ->
-                    Toast.makeText(requireContext(), "Shopping List coming soon", Toast.LENGTH_SHORT).show()
-            );
-        }
-
-        View rowPrepCalculator = view.findViewById(R.id.row_prep_calculator);
-        if (rowPrepCalculator != null) {
-            rowPrepCalculator.setOnClickListener(v ->
-                    Toast.makeText(requireContext(), "Prep Calculator coming soon", Toast.LENGTH_SHORT).show()
-            );
-        }
-
-        View rowSettings = view.findViewById(R.id.row_settings);
-        if (rowSettings != null) {
-            rowSettings.setOnClickListener(v ->
-                    Toast.makeText(requireContext(), "Settings coming soon", Toast.LENGTH_SHORT).show()
-            );
-        }
-
-        refreshProfileStats();
+        refreshProfile();
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        refreshProfileStats();
+        refreshProfile();
     }
 
-    //Stats and screen navigation helpers
-    private void refreshProfileStats() {
-        if (repository == null) {
+    private void setClick(View root, int id, View.OnClickListener listener) {
+        View target = root.findViewById(id);
+        if (target != null) {
+            target.setOnClickListener(listener);
+        }
+    }
+
+    private void refreshProfile() {
+        if (repository == null || !isAdded()) {
             return;
         }
+
         int recipeCount = repository.getAllRecipes().size();
         int folderCount = repository.getFolders().size();
         int shoppingCount = repository.getShoppingItemCount();
 
-        if (tvStatRecipesCount != null) {
-            tvStatRecipesCount.setText(String.valueOf(recipeCount));
+        tvStatRecipesCount.setText(String.valueOf(recipeCount));
+        tvStatFoldersCount.setText(String.valueOf(folderCount));
+        tvStatShoppingCount.setText(String.valueOf(shoppingCount));
+
+        String initials = UserSettings.getInitials(requireContext());
+        tvProfileName.setText(UserSettings.getName(requireContext()));
+        tvAvatarLarge.setText(initials);
+        tvProfileBadge.setText(initials);
+
+        StringBuilder subtitle = new StringBuilder();
+        String bio = UserSettings.getBio(requireContext());
+        subtitle.append(bio.isEmpty() ? "Personal Kitchen" : bio);
+        String diet = UserSettings.getDiet(requireContext());
+        if (!diet.equalsIgnoreCase("None")) {
+            subtitle.append(" \u00B7 ").append(diet);
         }
-        if (tvStatFoldersCount != null) {
-            tvStatFoldersCount.setText(String.valueOf(folderCount));
-        }
-        if (tvStatShoppingCount != null) {
-            tvStatShoppingCount.setText(String.valueOf(shoppingCount));
-        }
-        if (tvProfileSubtitle != null) {
-            String recipeWord = recipeCount == 1 ? "Recipe" : "Recipes";
-            tvProfileSubtitle.setText("Personal Kitchen \u00B7 " + recipeCount + " " + recipeWord);
-        }
+        subtitle.append(" \u00B7 ").append(recipeCount).append(recipeCount == 1 ? " Recipe" : " Recipes");
+        tvProfileSubtitle.setText(subtitle.toString());
     }
 
-    private void openMyRecipes() {
+    private void open(Fragment fragment) {
         if (!isAdded()) {
             return;
         }
         getParentFragmentManager()
                 .beginTransaction()
-                .replace(R.id.fragment_container, new MyRecipesFragment())
-                .addToBackStack("my_recipes")
+                .replace(R.id.fragment_container, fragment)
+                .addToBackStack(null)
                 .commit();
+    }
+
+    private void openSavedTab() {
+        BottomNavigationView nav = requireActivity().findViewById(R.id.bottom_navigation);
+        if (nav != null) {
+            nav.setSelectedItemId(R.id.nav_saved);
+        }
     }
 }

@@ -7,6 +7,10 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -26,6 +30,7 @@ public class RecipeRepository {
     private static final String KEY_KITCHEN_INGREDIENTS = "kitchen_ingredients";
     private static final String KEY_SELECTED_INGREDIENTS = "selected_kitchen_ingredients";
     private static final String KEY_SHOPPING_ITEMS = "shopping_items";
+    private static final String KEY_CHECKED_SHOPPING = "checked_shopping_items";
 
     private static RecipeRepository instance;
 
@@ -34,6 +39,7 @@ public class RecipeRepository {
     private final List<String> kitchenIngredients = new ArrayList<>();
     private final Set<String> selectedKitchenIngredients = new LinkedHashSet<>();
     private final List<String> shoppingItems = new ArrayList<>();
+    private final Set<String> checkedShoppingItems = new HashSet<>();
 
     private SharedPreferences prefs;
     private boolean initialized = false;
@@ -99,6 +105,16 @@ public class RecipeRepository {
                     }
                 }
 
+                Map<String, String> ingredientAmounts = new LinkedHashMap<>();
+                JSONObject amountsObj = rObj.optJSONObject("ingredientAmounts");
+                if (amountsObj != null) {
+                    Iterator<String> keys = amountsObj.keys();
+                    while (keys.hasNext()) {
+                        String key = keys.next();
+                        ingredientAmounts.put(key, amountsObj.optString(key, ""));
+                    }
+                }
+
                 List<String> instructions = new ArrayList<>();
                 JSONArray instArray = rObj.optJSONArray("instructions");
                 if (instArray != null) {
@@ -113,7 +129,7 @@ public class RecipeRepository {
                 recipes.add(new Recipe(
                         id, title, category, prepTimeMinutes, servings,
                         imageResId, imageUri, difficulty, favorite,
-                        ingredientNames, instructions, notes
+                        ingredientNames, ingredientAmounts, instructions, notes
                 ));
             }
         } catch (JSONException e) {
@@ -189,7 +205,11 @@ public class RecipeRepository {
         } catch (JSONException e) {
             e.printStackTrace();
         }
-
+        checkedShoppingItems.clear();
+        Set<String> savedChecked = prefs.getStringSet(KEY_CHECKED_SHOPPING, null);
+        if (savedChecked != null) {
+            checkedShoppingItems.addAll(savedChecked);
+        }
         //Apply saved favorite flags to loaded recipes
         applySavedFavoritesToRecipes();
     }
@@ -235,6 +255,12 @@ public class RecipeRepository {
                 }
                 rObj.put("ingredientNames", ingArray);
 
+                JSONObject amountsJson = new JSONObject();
+                for (Map.Entry<String, String> entry : recipe.getIngredientAmounts().entrySet()) {
+                    amountsJson.put(entry.getKey(), entry.getValue());
+                }
+                rObj.put("ingredientAmounts", amountsJson);
+
                 JSONArray instArray = new JSONArray();
                 for (String step : recipe.getInstructions()) {
                     instArray.put(step);
@@ -279,6 +305,7 @@ public class RecipeRepository {
                 .putStringSet(KEY_KITCHEN_INGREDIENTS, new HashSet<>(kitchenIngredients))
                 .putStringSet(KEY_SELECTED_INGREDIENTS, new LinkedHashSet<>(selectedKitchenIngredients))
                 .putString(KEY_SHOPPING_ITEMS, shoppingArray.toString())
+                .putStringSet(KEY_CHECKED_SHOPPING, new HashSet<>(checkedShoppingItems))
                 .apply();
     }
 
@@ -465,6 +492,7 @@ public class RecipeRepository {
         }
         for (int i = 0; i < shoppingItems.size(); i++) {
             if (shoppingItems.get(i).equalsIgnoreCase(item.trim())) {
+                checkedShoppingItems.remove(shoppingItems.get(i).toLowerCase(Locale.US));
                 shoppingItems.remove(i);
                 saveToPrefs();
                 return true;
@@ -476,8 +504,39 @@ public class RecipeRepository {
     public void clearShoppingItems() {
         if (!shoppingItems.isEmpty()) {
             shoppingItems.clear();
+            checkedShoppingItems.clear();
             saveToPrefs();
         }
+    }
+
+    public boolean isShoppingItemChecked(String item) {
+        return item != null && checkedShoppingItems.contains(item.trim().toLowerCase(Locale.US));
+    }
+
+    public void setShoppingItemChecked(String item, boolean checked) {
+        if (item == null) {
+            return;
+        }
+        String key = item.trim().toLowerCase(Locale.US);
+        if (checked) {
+            checkedShoppingItems.add(key);
+        } else {
+            checkedShoppingItems.remove(key);
+        }
+        saveToPrefs();
+    }
+
+    public List<String> getMissingIngredients(Recipe recipe) {
+        List<String> missing = new ArrayList<>();
+        if (recipe == null) {
+            return missing;
+        }
+        for (String name : recipe.getIngredientNames()) {
+            if (!kitchenIngredients.contains(Recipe.normalizeIngredient(name))) {
+                missing.add(name);
+            }
+        }
+        return missing;
     }
 
     private static boolean containsIgnoreCase(List<String> list, String target) {

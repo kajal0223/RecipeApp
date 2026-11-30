@@ -144,19 +144,27 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
-            android:text="Ingredients (comma or new line separated) *"
+            android:text="Ingredients *"
             android:textColor="@color/text_dark"
             android:textStyle="bold" />
 
-        <EditText
-            android:id="@+id/et_recipe_ingredients"
+        <LinearLayout
+            android:id="@+id/layout_ingredient_rows"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_add_ingredient_row"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            android:gravity="top"
-            android:hint="e.g., Eggs, Rice, Soy Sauce"
-            android:inputType="textMultiLine|textCapSentences"
-            android:minLines="2" />
+            android:text="+ Add Ingredient"
+            android:textAllCaps="false"
+            android:textColor="@color/orange_dark"
+            app:cornerRadius="16dp"
+            app:strokeColor="@color/card_outlines" />
 
         <TextView
             android:layout_width="match_parent"

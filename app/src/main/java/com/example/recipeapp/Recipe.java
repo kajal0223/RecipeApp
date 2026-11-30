@@ -2,11 +2,12 @@ package com.example.recipeapp;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
-//Represents recipe with metadata, ingredients, instructions, and matching helpers
 public class Recipe {
     public static final String DEFAULT_DIFFICULTY = "Easy";
 
@@ -18,31 +19,38 @@ public class Recipe {
     private final int imageResId;
     private boolean favorite;
     private final List<String> ingredientNames;
+    private final Map<String, String> ingredientAmounts;
     private final List<String> instructions;
     private final String notes;
     private String imageUri;
     private String difficulty;
 
-    //Initializes recipe fields with default difficulty and normalizes lists
     public Recipe(String id, String title, String category, int prepTimeMinutes,
                   int servings, int imageResId, boolean favorite,
                   List<String> ingredientNames, List<String> instructions, String notes) {
         this(id, title, category, prepTimeMinutes, servings, imageResId, "", DEFAULT_DIFFICULTY,
-                favorite, ingredientNames, instructions, notes);
+                favorite, ingredientNames, null, instructions, notes);
     }
 
-    //Overloaded constructor supporting persisted recipe image URI string and default difficulty
     public Recipe(String id, String title, String category, int prepTimeMinutes,
                   int servings, int imageResId, String imageUri, boolean favorite,
                   List<String> ingredientNames, List<String> instructions, String notes) {
         this(id, title, category, prepTimeMinutes, servings, imageResId, imageUri, DEFAULT_DIFFICULTY,
-                favorite, ingredientNames, instructions, notes);
+                favorite, ingredientNames, null, instructions, notes);
     }
 
-    //Full constructor supporting image URI and editable difficulty
     public Recipe(String id, String title, String category, int prepTimeMinutes,
                   int servings, int imageResId, String imageUri, String difficulty,
                   boolean favorite, List<String> ingredientNames, List<String> instructions,
+                  String notes) {
+        this(id, title, category, prepTimeMinutes, servings, imageResId, imageUri, difficulty,
+                favorite, ingredientNames, null, instructions, notes);
+    }
+
+    public Recipe(String id, String title, String category, int prepTimeMinutes,
+                  int servings, int imageResId, String imageUri, String difficulty,
+                  boolean favorite, List<String> ingredientNames,
+                  Map<String, String> ingredientAmounts, List<String> instructions,
                   String notes) {
         this.id = id;
         this.title = title;
@@ -54,6 +62,16 @@ public class Recipe {
         this.difficulty = normalizeDifficulty(difficulty);
         this.favorite = favorite;
         this.ingredientNames = normalizeList(ingredientNames);
+        this.ingredientAmounts = new LinkedHashMap<>();
+        if (ingredientAmounts != null) {
+            for (Map.Entry<String, String> entry : ingredientAmounts.entrySet()) {
+                String key = normalizeIngredient(entry.getKey());
+                String value = entry.getValue() != null ? entry.getValue().trim() : "";
+                if (!key.isEmpty() && !value.isEmpty()) {
+                    this.ingredientAmounts.put(key, value);
+                }
+            }
+        }
         this.instructions = instructions != null ? instructions : new ArrayList<>();
         this.notes = notes != null ? notes : "";
     }
@@ -65,7 +83,6 @@ public class Recipe {
         return raw.trim();
     }
 
-    //Normalizes individual ingredient strings and checks for duplicate ingredient lists
     public static String normalizeIngredient(String raw) {
         if (raw == null) {
             return "";
@@ -87,7 +104,6 @@ public class Recipe {
         return cleaned;
     }
 
-    //Calculates ingredient matches and formats the match label for Search results
     public int countMatchingIngredients(Set<String> selectedIngredients) {
         if (selectedIngredients == null || selectedIngredients.isEmpty()) {
             return 0;
@@ -99,7 +115,6 @@ public class Recipe {
                 normalizedSelected.add(normalized);
             }
         }
-
         int matches = 0;
         for (String required : ingredientNames) {
             if (normalizedSelected.contains(required)) {
@@ -125,7 +140,6 @@ public class Recipe {
         return "Uses " + matched + "/" + selectedCount + " selected ingredients";
     }
 
-    //Checks whether recipe title matches search query
     public boolean matchesTitleQuery(String query) {
         if (query == null) {
             return true;
@@ -135,6 +149,16 @@ public class Recipe {
             return true;
         }
         return title != null && title.toLowerCase(Locale.US).contains(trimmed);
+    }
+
+    public String getAmountFor(String ingredientName) {
+        String value = ingredientAmounts.get(normalizeIngredient(ingredientName));
+        return value != null ? value : "";
+    }
+
+    public String formatIngredientLine(String ingredientName) {
+        String amount = getAmountFor(ingredientName);
+        return amount.isEmpty() ? ingredientName : amount + " " + ingredientName;
     }
 
     public String getId() { return id; }
@@ -150,6 +174,7 @@ public class Recipe {
     public boolean isFavorite() { return favorite; }
     public void setFavorite(boolean favorite) { this.favorite = favorite; }
     public List<String> getIngredientNames() { return ingredientNames; }
+    public Map<String, String> getIngredientAmounts() { return ingredientAmounts; }
     public List<String> getInstructions() { return instructions; }
     public String getNotes() { return notes; }
 }

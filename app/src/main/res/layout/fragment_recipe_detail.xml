@@ -234,6 +234,28 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/tv_detail_pantry_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:textColor="@color/text_light"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_detail_add_missing"
+                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="18dp"
+                android:text="Add Missing to Shopping List"
+                android:textAllCaps="false"
+                android:textColor="@color/green_dark_font"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/green_light"
+                app:cornerRadius="20dp" />
+
             <!-- Instructions section -->
             <TextView
                 android:layout_width="match_parent"

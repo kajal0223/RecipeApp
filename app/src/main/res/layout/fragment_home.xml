@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
@@ -10,10 +9,8 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        tools:ignore="ExtraText">
+        android:orientation="vertical">
 
-        <!-- Top Header Section: Title and Profile Badge -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="88dp"
@@ -31,7 +28,6 @@
                 android:textSize="28sp"
                 android:textStyle="bold" />
 
-            <!-- Profile Circle Badge -->
             <TextView
                 android:id="@+id/tv_profile_badge"
                 android:layout_width="40dp"
@@ -45,12 +41,43 @@
 
         </FrameLayout>
 
-        <!-- Content Container with Padding -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="20dp">
+
+            <LinearLayout
+                android:id="@+id/layout_home_favorites"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:text="Favorites"
+                    android:textColor="@color/text_dark"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/row_home_favorites"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+
+                </HorizontalScrollView>
+
+            </LinearLayout>
 
             <TextView
                 android:layout_width="wrap_content"
@@ -75,16 +102,15 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_cat_all"
-                        style="@style/Widget.MaterialComponents.Button"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="10dp"
                         android:text="All"
                         android:textAllCaps="false"
-                        android:textColor="@color/orange_dark"
-                        app:backgroundTint="@color/orange_light"
+                        android:textColor="@color/text_light"
                         app:cornerRadius="20dp"
-                        app:elevation="0dp" />
+                        app:strokeColor="@color/card_outlines" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_cat_breakfast"
@@ -134,6 +160,7 @@
                         app:strokeColor="@color/card_outlines" />
 
                 </LinearLayout>
+
             </HorizontalScrollView>
 
             <TextView
@@ -148,6 +175,7 @@
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
                 android:scrollbars="none">
 
                 <LinearLayout
@@ -158,16 +186,15 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_prep_any"
-                        style="@style/Widget.MaterialComponents.Button"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="10dp"
                         android:text="Any time"
                         android:textAllCaps="false"
-                        android:textColor="@color/green_dark_font"
-                        app:backgroundTint="@color/green_light"
+                        android:textColor="@color/text_light"
                         app:cornerRadius="20dp"
-                        app:elevation="0dp" />
+                        app:strokeColor="@color/card_outlines" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_prep_under15"
@@ -205,9 +232,53 @@
                         app:strokeColor="@color/card_outlines" />
 
                 </LinearLayout>
+
             </HorizontalScrollView>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Recipes"
+                    android:textColor="@color/text_dark"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_home_recipe_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_light"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_home_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center"
+                android:textColor="@color/text_light"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_home_recipes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false" />
 
         </LinearLayout>
 
     </LinearLayout>
+
 </ScrollView>
