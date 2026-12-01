@@ -7,17 +7,16 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -373,6 +372,18 @@ public class RecipeRepository {
 
     public List<Recipe> getAllRecipes() {
         return recipes;
+    }
+
+    public Recipe getRecipeById(String recipeId) {
+        if (recipeId == null) {
+            return null;
+        }
+        for (Recipe recipe : recipes) {
+            if (recipeId.equals(recipe.getId())) {
+                return recipe;
+            }
+        }
+        return null;
     }
 
     //Searches and ranks recipes by title query or ingredient match count

@@ -15,7 +15,7 @@ public class Recipe {
     private final String title;
     private final String category;
     private final int prepTimeMinutes;
-    private final int servings;
+    private int servings;
     private final int imageResId;
     private boolean favorite;
     private final List<String> ingredientNames;
@@ -56,7 +56,7 @@ public class Recipe {
         this.title = title;
         this.category = category;
         this.prepTimeMinutes = prepTimeMinutes;
-        this.servings = servings;
+        this.servings = Math.max(1, servings);
         this.imageResId = imageResId;
         this.imageUri = imageUri != null ? imageUri : "";
         this.difficulty = normalizeDifficulty(difficulty);
@@ -156,6 +156,19 @@ public class Recipe {
         return value != null ? value : "";
     }
 
+    public void setAmountFor(String ingredientName, String amount) {
+        String key = normalizeIngredient(ingredientName);
+        if (key.isEmpty()) {
+            return;
+        }
+        String trimmed = amount != null ? amount.trim() : "";
+        if (trimmed.isEmpty()) {
+            ingredientAmounts.remove(key);
+        } else {
+            ingredientAmounts.put(key, trimmed);
+        }
+    }
+
     public String formatIngredientLine(String ingredientName) {
         String amount = getAmountFor(ingredientName);
         return amount.isEmpty() ? ingredientName : amount + " " + ingredientName;
@@ -166,6 +179,7 @@ public class Recipe {
     public String getCategory() { return category; }
     public int getPrepTimeMinutes() { return prepTimeMinutes; }
     public int getServings() { return servings; }
+    public void setServings(int servings) { this.servings = Math.max(1, servings); }
     public int getImageResId() { return imageResId; }
     public String getImageUri() { return imageUri != null ? imageUri : ""; }
     public void setImageUri(String imageUri) { this.imageUri = imageUri != null ? imageUri : ""; }
