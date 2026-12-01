@@ -16,6 +16,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.button.MaterialButton;
@@ -166,13 +167,22 @@ public class RecipeDetailFragment extends Fragment {
 
         tvTitle.setText(recipe.getTitle());
         tvCategory.setText(recipe.getCategory());
+        CategoryBadgeHelper.apply(tvCategory, recipe.getCategory());
         tvEffort.setText(recipe.getDifficulty());
 
         int prepMinutes = recipe.getPrepTimeMinutes();
         tvPrepTime.setText(prepMinutes + " min");
+        TextViewCompat.setCompoundDrawableTintList(
+                tvPrepTime,
+                tvPrepTime.getTextColors()
+        );
 
         int servings = recipe.getServings();
         tvServings.setText(servings == 1 ? "1 serving" : servings + " servings");
+        TextViewCompat.setCompoundDrawableTintList(
+                tvServings,
+                tvServings.getTextColors()
+        );
 
         btnFavorite.setImageResource(
                 recipe.isFavorite() ? R.drawable.ic_heart_filled : R.drawable.ic_heart_outline

@@ -9,6 +9,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.widget.TextViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
@@ -106,11 +107,16 @@ public class SearchRecipeAdapter extends RecyclerView.Adapter<SearchRecipeAdapte
             if (category != null && !category.trim().isEmpty()) {
                 tvCategory.setVisibility(View.VISIBLE);
                 tvCategory.setText(category);
+                CategoryBadgeHelper.apply(tvCategory, category);
             } else {
                 tvCategory.setVisibility(View.GONE);
             }
 
             tvPrepTime.setText(recipe.getPrepTimeMinutes() + " min");
+            TextViewCompat.setCompoundDrawableTintList(
+                    tvPrepTime,
+                    tvPrepTime.getTextColors()
+            );
 
             if (recipe.isFavorite()) {
                 btnFavorite.setImageResource(R.drawable.ic_heart_filled);
