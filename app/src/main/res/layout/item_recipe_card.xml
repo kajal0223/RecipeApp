@@ -20,7 +20,7 @@
         android:scaleType="centerCrop"
         android:src="@drawable/ic_recipes" />
 
-    <!-- Recipe title, optional subtitle, category, and prep time -->
+    <!-- Recipe title, optional subtitle, category pill, and prep time -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -48,29 +48,34 @@
             android:textSize="12sp"
             android:visibility="gone" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <TextView
+            android:id="@+id/tv_recipe_category"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:orientation="horizontal">
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_badge_orange"
+            android:gravity="center"
+            android:minWidth="76dp"
+            android:paddingStart="14dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="4dp"
+            android:text="Dinner"
+            android:textColor="@color/orange_dark"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tv_recipe_category"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Dinner"
-                android:textColor="@color/text_light"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/tv_recipe_prep_time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:text="20 min"
-                android:textColor="@color/text_light"
-                android:textSize="12sp" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/tv_recipe_prep_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
+            android:text="20 min"
+            android:textColor="@color/text_light"
+            android:textSize="12sp"
+            app:drawableStartCompat="@drawable/ic_clock" />
     </LinearLayout>
 
     <!-- Favorite heart toggle button -->

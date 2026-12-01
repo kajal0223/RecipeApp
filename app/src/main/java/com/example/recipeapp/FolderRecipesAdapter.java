@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
+import androidx.core.widget.TextViewCompat;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -88,11 +89,16 @@ public class FolderRecipesAdapter extends RecyclerView.Adapter<FolderRecipesAdap
             if (category != null && !category.trim().isEmpty()) {
                 tvCategory.setVisibility(View.VISIBLE);
                 tvCategory.setText(category);
+                CategoryBadgeHelper.apply(tvCategory, category);
             } else {
                 tvCategory.setVisibility(View.GONE);
             }
 
             tvPrepTime.setText(recipe.getPrepTimeMinutes() + " min");
+            TextViewCompat.setCompoundDrawableTintList(
+                    tvPrepTime,
+                    tvPrepTime.getTextColors()
+            );
             bindThumbnail(ivThumb, recipe);
 
             if (recipe.isFavorite()) {
