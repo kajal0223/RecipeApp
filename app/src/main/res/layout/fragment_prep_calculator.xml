@@ -169,6 +169,19 @@
                 android:padding="16dp" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_calc_apply_recipe"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="Apply to Recipe"
+                android:textAllCaps="false"
+                android:textColor="@color/orange_dark"
+                app:backgroundTint="@color/orange_light"
+                app:cornerRadius="24dp"
+                app:elevation="0dp" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_calc_add_shopping"
                 style="@style/Widget.MaterialComponents.Button"
                 android:layout_width="match_parent"

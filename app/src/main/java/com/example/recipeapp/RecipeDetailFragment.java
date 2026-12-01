@@ -142,6 +142,14 @@ public class RecipeDetailFragment extends Fragment {
         bindRecipe();
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (repository != null && recipeId != null) {
+            bindRecipe();
+        }
+    }
+
     //Finds recipe by ID from RecipeRepository
     @Nullable
     private Recipe findRecipeById(@Nullable String id) {

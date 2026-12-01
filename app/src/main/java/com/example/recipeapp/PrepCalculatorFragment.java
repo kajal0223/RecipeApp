@@ -115,6 +115,11 @@ public class PrepCalculatorFragment extends Fragment {
             renderIngredients();
         });
 
+        View btnApply = view.findViewById(R.id.btn_calc_apply_recipe);
+        if (btnApply != null) {
+            btnApply.setOnClickListener(v -> applyToRecipe());
+        }
+
         view.findViewById(R.id.btn_calc_add_shopping).setOnClickListener(v -> addAllToShoppingList());
     }
 
@@ -122,8 +127,12 @@ public class PrepCalculatorFragment extends Fragment {
         selectedRecipe = recipe;
         int original = Math.max(1, recipe.getServings());
         targetServings = original;
-        tvOriginal.setText("Original recipe makes " + original + (original == 1 ? " serving" : " servings"));
+        updateOriginalLabel(original);
         renderIngredients();
+    }
+
+    private void updateOriginalLabel(int original) {
+        tvOriginal.setText("Original recipe makes " + original + (original == 1 ? " serving" : " servings"));
     }
 
     private void renderIngredients() {
@@ -148,9 +157,40 @@ public class PrepCalculatorFragment extends Fragment {
         }
         double factor = (double) targetServings / Math.max(1, selectedRecipe.getServings());
         for (String name : selectedRecipe.getIngredientNames()) {
-            lines.add(scaleAmount(selectedRecipe.getAmountFor(name), factor) + name);
+            String scaledAmount = scaleAmountValue(selectedRecipe.getAmountFor(name), factor);
+            if (scaledAmount.isEmpty()) {
+                lines.add(name);
+            } else {
+                lines.add(scaledAmount + " " + name);
+            }
         }
         return lines;
+    }
+
+    private void applyToRecipe() {
+        if (selectedRecipe == null) {
+            return;
+        }
+        double factor = (double) targetServings / Math.max(1, selectedRecipe.getServings());
+
+        for (String name : selectedRecipe.getIngredientNames()) {
+            String scaledAmount = scaleAmountValue(selectedRecipe.getAmountFor(name), factor);
+            selectedRecipe.setAmountFor(name, scaledAmount);
+        }
+        selectedRecipe.setServings(targetServings);
+
+        repository.updateRecipe(selectedRecipe);
+
+        int updatedServings = Math.max(1, selectedRecipe.getServings());
+        targetServings = updatedServings;
+        updateOriginalLabel(updatedServings);
+        renderIngredients();
+
+        Toast.makeText(
+                requireContext(),
+                "Updated recipe for " + updatedServings + (updatedServings == 1 ? " serving" : " servings"),
+                Toast.LENGTH_SHORT
+        ).show();
     }
 
     private void addAllToShoppingList() {
@@ -166,7 +206,7 @@ public class PrepCalculatorFragment extends Fragment {
         Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
     }
 
-    private static String scaleAmount(String amount, double factor) {
+    private static String scaleAmountValue(String amount, double factor) {
         if (amount == null || amount.trim().isEmpty()) {
             return "";
         }
@@ -174,9 +214,9 @@ public class PrepCalculatorFragment extends Fragment {
         try {
             double qty = Double.parseDouble(parts[0]) * factor;
             String unit = parts.length > 1 ? " " + parts[1] : "";
-            return formatNumber(qty) + unit + " ";
+            return formatNumber(qty) + unit;
         } catch (NumberFormatException e) {
-            return amount.trim() + " ";
+            return amount.trim();
         }
     }
 
